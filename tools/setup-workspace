@@ -1,0 +1,27 @@
+#!/usr/bin/env sh
+# Sets up the workspace on a new machine (macOS, Linux, Git Bash, cloud).
+# The workspace is a folder that holds this docs repository as "ai/" and the code repositories beside it.
+# Run from the docs repository:  sh tools/setup-workspace
+# Needs: git, and gh signed in as the project's GitHub account with access to the repositories.
+# Repositories come from workspace/repos.txt, one "folder owner/repository" per line; empty until decided.
+set -e
+docs=$(cd "$(dirname "$0")/.." && pwd)
+root=$(dirname "$docs")
+if [ "$(basename "$docs")" != "ai" ]; then
+  echo "note: this docs repository is checked out as '$(basename "$docs")', not 'ai'; the skills expect ai/ in the workspace."
+fi
+grep -v '^\s*#' "$docs/workspace/repos.txt" 2>/dev/null | while read -r folder repo; do
+  [ -z "$folder" ] && continue
+  if [ -d "$root/$folder" ]; then echo "exists  $folder"; continue; fi
+  gh repo clone "$repo" "$root/$folder" || echo "skipped $folder (not created yet or no access)"
+done
+cp "$docs/workspace/AGENTS.md" "$root/AGENTS.md"
+# Skills and agents live in git in ai/.claude; copy them to the workspace root so every session started there has them.
+mkdir -p "$root/.claude/skills" "$root/.claude/agents"
+cp -R "$docs/.claude/skills/." "$root/.claude/skills/"
+cp -R "$docs/.claude/agents/." "$root/.claude/agents/"
+# The preview launch file: starts the local stack once the code repositories exist.
+cp "$docs/workspace/launch.json" "$root/.claude/launch.json"
+printf '@AGENTS.md\n' > "$root/CLAUDE.md"
+printf 'The handover lives in ai/HANDOVER.md (in git).\n' > "$root/HANDOVER.md"
+echo "Workspace ready at $root. Start a session there and say: Sync with ai/HANDOVER.md and continue. Follow ai/AGENTS.md."

@@ -1,0 +1,3 @@
+# Code repositories cloned beside ai/ by tools/setup-workspace.
+# One line per repository: <local folder> <github owner>/<repository>
+# Empty until the applications and the GitHub owner are decided (platform-context.md, Open decisions).
